@@ -28,7 +28,7 @@ Core logic (snapshot parser, diff engine, rollback, cost attribution) lives in a
 
 ## Steps
 - [x] 1. Set up the project: npm init, TypeScript, vitest, SQLite dependency, directory layout (src/core, src/cli, src/web)
-- [ ] 2. Define the typed harness snapshot schema (models, tools, prompts, permissions, costs) and a JSON fixture of a sample harness
+- [x] 2. Define the typed harness snapshot schema (models, tools, prompts, permissions, costs) and a JSON fixture of a sample harness
 - [ ] 3. Implement the snapshot parser: load a harness config/state file into the typed model and validate it
 - [ ] 4. Add the 'why this exists' annotation layer: a rationale lookup (docs/comments/heuristics) attached to each setting
 - [ ] 5. Implement the local store: save snapshots, diffs and rollback history in SQLite

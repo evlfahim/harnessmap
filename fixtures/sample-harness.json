@@ -1,0 +1,139 @@
+{
+  "version": 1,
+  "takenAt": "2026-12-01T16:00:00.000Z",
+  "profile": "default",
+  "models": [
+    {
+      "id": "gpt-4o",
+      "provider": "openai",
+      "name": "GPT-4o",
+      "contextWindow": 128000,
+      "maxOutputTokens": 16384,
+      "inputCostPer1M": 2.5,
+      "outputCostPer1M": 10.0,
+      "rationale": "Primary coding model; strong balance of quality and cost."
+    },
+    {
+      "id": "claude-sonnet-4",
+      "provider": "anthropic",
+      "name": "Claude Sonnet 4",
+      "contextWindow": 200000,
+      "maxOutputTokens": 8192,
+      "inputCostPer1M": 3.0,
+      "outputCostPer1M": 15.0,
+      "rationale": "Fallback for long-context refactors."
+    }
+  ],
+  "tools": [
+    {
+      "id": "fs.read",
+      "name": "Read file",
+      "category": "filesystem",
+      "description": "Read files from the workspace",
+      "enabled": true,
+      "costPerCall": 0,
+      "rationale": "Required to inspect code."
+    },
+    {
+      "id": "fs.write",
+      "name": "Write file",
+      "category": "filesystem",
+      "description": "Write files in the workspace",
+      "enabled": true,
+      "costPerCall": 0,
+      "rationale": "Required to apply edits."
+    },
+    {
+      "id": "shell.exec",
+      "name": "Shell exec",
+      "category": "shell",
+      "description": "Run shell commands",
+      "enabled": true,
+      "costPerCall": 0.001,
+      "rationale": "Runs tests and builds; gated by permissions."
+    },
+    {
+      "id": "web.search",
+      "name": "Web search",
+      "category": "network",
+      "description": "Search the web",
+      "enabled": false,
+      "costPerCall": 0.01,
+      "rationale": "Disabled by default to keep costs predictable."
+    }
+  ],
+  "prompts": [
+    {
+      "id": "system.base",
+      "name": "Base system prompt",
+      "role": "system",
+      "preview": "You are a coding agent working in a local workspace...",
+      "tokens": 420,
+      "rationale": "Defines agent identity and tool-use rules."
+    },
+    {
+      "id": "system.style",
+      "name": "Style guide",
+      "role": "system",
+      "preview": "Prefer small, focused changes...",
+      "tokens": 180,
+      "rationale": "Keeps edits minimal and reviewable."
+    }
+  ],
+  "permissions": [
+    {
+      "id": "perm.fs.read",
+      "scope": "fs:read",
+      "effect": "allow",
+      "description": "Read files in the workspace",
+      "rationale": "Read-only access is safe."
+    },
+    {
+      "id": "perm.shell.exec",
+      "scope": "shell:exec",
+      "effect": "ask",
+      "description": "Run shell commands",
+      "rationale": "Shell commands can have side effects; ask first."
+    },
+    {
+      "id": "perm.net.outbound",
+      "scope": "net:outbound",
+      "effect": "deny",
+      "description": "Outbound network access",
+      "rationale": "Disabled by default for privacy."
+    }
+  ],
+  "costs": [
+    {
+      "subject": "gpt-4o",
+      "kind": "model",
+      "amount": 1.24,
+      "date": "2026-11-28",
+      "note": "Refactor session"
+    },
+    {
+      "subject": "shell.exec",
+      "kind": "tool",
+      "amount": 0.03,
+      "date": "2026-11-28"
+    },
+    {
+      "subject": "system.base",
+      "kind": "prompt",
+      "amount": 0.05,
+      "date": "2026-11-28"
+    },
+    {
+      "subject": "gpt-4o",
+      "kind": "model",
+      "amount": 0.87,
+      "date": "2026-11-30"
+    },
+    {
+      "subject": "total",
+      "kind": "total",
+      "amount": 2.19,
+      "date": "2026-11-30"
+    }
+  ]
+}
