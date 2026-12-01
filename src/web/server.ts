@@ -16,8 +16,30 @@ import { costSummary, costTrend, toolPromptBreakdown } from "../core/costs.js";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const WEB_DIR = __dirname; // dist/web — index.html copied here at build time
 const DEFAULT_DB = process.env.HARNESSMAP_DB ?? "harnessmap.db";
-const PORT = Number(process.env.PORT ?? process.argv[2] ?? 4173);
-const DB_PATH = process.env.HARNESSMAP_DB ?? process.argv[3] ?? DEFAULT_DB;
+const argvPort = process.argv[2];
+const argvDb = process.argv[3];
+const EXPLICIT_PORT = process.env.PORT ?? (argvPort && /^\d+$/.test(argvPort) ? argvPort : undefined);
+const DEFAULT_PORT = 4173;
+const DB_PATH = process.env.HARNESSMAP_DB
+  ?? (process.env.PORT ? argvPort : (argvPort && /^\d+$/.test(argvPort) ? argvDb : argvPort))
+  ?? DEFAULT_DB;
+
+function listenWithFallback(port: number, explicit: boolean, attempt = 0): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const onError = (err: NodeJS.ErrnoException) => {
+      if (err.code === "EADDRINUSE" && !explicit && attempt < 20) {
+        server.removeListener("error", onError);
+        return resolve(listenWithFallback(port + 1, explicit, attempt + 1));
+      }
+      reject(err);
+    };
+    server.once("error", onError);
+    server.listen(port, () => {
+      server.removeListener("error", onError);
+      resolve(port);
+    });
+  });
+}
 
 const MIME: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -114,6 +136,18 @@ const server = createServer(async (req: IncomingMessage, res: ServerResponse) =>
   }
 });
 
-server.listen(PORT, () => {
-  console.log(`HarnessMap web UI on http://localhost:${PORT} (db: ${DB_PATH})`);
-});
+const explicit = Boolean(EXPLICIT_PORT);
+const startPort = Number(EXPLICIT_PORT ?? DEFAULT_PORT);
+listenWithFallback(startPort, explicit)
+  .then((port) => {
+    if (port !== startPort) console.log(`Port ${startPort} in use, using ${port} instead.`);
+    console.log(`HarnessMap web UI on http://localhost:${port} (db: ${DB_PATH})`);
+  })
+  .catch((err: NodeJS.ErrnoException) => {
+    if (err.code === "EADDRINUSE") {
+      console.error(`Error: port ${startPort} is already in use. Set PORT or pass a port argument to use a different one.`);
+      process.exit(1);
+    }
+    console.error(`Error: could not start web UI: ${err.message}`);
+    process.exit(1);
+  });

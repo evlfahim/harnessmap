@@ -42,4 +42,4 @@ Core logic (snapshot parser, diff engine, rollback, cost attribution) lives in a
 - [x] 13. Fix costTrend to exclude the 'total' kind (or otherwise reconcile it with costSummary.total) so trend and summary totals agree
 - [x] 14. Add search/filter/drill-down controls to the web dashboard (and wire them to the existing API)
 - [x] 15. Make `harnessmap costs` work with no argument (default to latest snapshot) and update help/README to match
-- [ ] 16. Handle EADDRINUSE with a clean error message and pick a free/non-conflicting default port
+- [x] 16. Handle EADDRINUSE with a clean error message and pick a free/non-conflicting default port

@@ -40,7 +40,7 @@ node dist/cli/index.js costs                            # latest snapshot
 
 ```sh
 npm run build
-npm run web                 # http://localhost:4173
+npm run web                 # http://localhost:4173 (auto-picks next free port if taken)
 npm run web -- 8080         # custom port
 HARNESSMAP_DB=path/to.db npm run web
 ```

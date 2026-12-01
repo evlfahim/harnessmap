@@ -6,7 +6,7 @@ Local-first, read-only web dashboard for HarnessMap.
 
 ```sh
 npm run build
-npm run web                 # serves on http://localhost:4173
+npm run web                 # serves on http://localhost:4173 (auto-picks next free port if taken)
 npm run web -- 8080         # custom port
 HARNESSMAP_DB=path/to.db npm run web
 ```
