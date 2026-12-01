@@ -34,7 +34,7 @@ Core logic (snapshot parser, diff engine, rollback, cost attribution) lives in a
 - [x] 5. Implement the local store: save snapshots, diffs and rollback history in SQLite
 - [x] 6. Implement the diff engine: compare two snapshots and produce a structured, explainable diff
 - [x] 7. Implement rollback: restore a prior snapshot version, record the rollback event, and verify state
-- [ ] 8. Implement cost attribution: aggregate per-tool/per-prompt spend and expose a trend query
+- [x] 8. Implement cost attribution: aggregate per-tool/per-prompt spend and expose a trend query
 - [ ] 9. Build the CLI: `harnessmap snapshot`, `diff`, `rollback`, `costs` commands with JSON output
 - [ ] 10. Build the local web UI: read-only dashboard showing the map, rationale, diffs and cost breakdown
 - [ ] 11. Add tests for parser, diff, rollback and cost aggregation; wire CI
