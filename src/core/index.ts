@@ -2,3 +2,4 @@ export * from "./schema.js";
 export * from "./parser.js";
 export * from "./load.js";
 export * from "./rationale.js";
+export * from "./store.js";
