@@ -33,7 +33,7 @@ describe("cost attribution", () => {
     const trend = costTrend(snap.costs);
     expect(trend.map((t) => t.date)).toEqual(["2026-11-28", "2026-11-30"]);
     expect(trend[0].entries).toBe(3);
-    expect(trend[1].total).toBeCloseTo(3.08);
+    expect(trend[1].total).toBeCloseTo(0.89); // excludes the "total" kind
   });
   it("accepts an array of snapshots", () => {
     const trend = costTrend([snap, snap]);

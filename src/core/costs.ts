@@ -68,7 +68,7 @@ export function costTrend(input: CostEntry[] | HarnessSnapshot[]): TrendPoint[] 
   const byDate = new Map<string, TrendPoint>();
   for (const e of entries) {
     const point = byDate.get(e.date) ?? { date: e.date, total: 0, byKind: emptyByKind(), entries: 0 };
-    point.total += e.amount;
+    if (e.kind !== "total") point.total += e.amount;
     point.byKind[e.kind] += e.amount;
     point.entries += 1;
     byDate.set(e.date, point);
