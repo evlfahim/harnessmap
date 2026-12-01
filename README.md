@@ -2,7 +2,32 @@
 
 A local-first, read-only map of your AI coding-agent harness — models, tools, prompts, permissions and costs — that explains **why each setting exists**, shows **diffs** between configs, and **rolls back**, instead of dumping raw settings files.
 
+![HarnessMap dashboard — desktop](docs/screenshots/desktop.png)
+
+![HarnessMap dashboard — mobile](docs/screenshots/mobile.png)
+
 Everything is stored locally in SQLite (`better-sqlite3`). No network or paid services required.
+
+## Why HarnessMap?
+
+| Alternative | What it gives you | What it misses |
+| --- | --- | --- |
+| Raw settings dumps | The raw config file | Why each setting exists |
+| Settings UI | Current values | Diffs, history, rollback |
+| Cost dashboards | Spend totals | Per-tool/per-prompt attribution tied back to the harness |
+| Chat-only VS Code extensions | Conversation | The harness's internal configuration |
+
+HarnessMap combines all four: a typed snapshot of the harness, per-setting rationale, structured diffs, one-command rollback, and cost attribution — all local.
+
+## Features
+
+- **Harness snapshot** — parses a harness config/state file into a typed model (models, tools, prompts, permissions, costs) with validation
+- **"Why this exists" annotations** — every setting carries a human-readable rationale (from docs, comments, or heuristics)
+- **Diff view** — compare two snapshots with line-level explanations
+- **Rollback** — restore a prior snapshot with an audit trail
+- **Cost attribution** — per-tool/per-prompt spend breakdown with trend over time
+- **Local-first** — SQLite store, no network or paid services
+- **CLI + local web UI** — read-only dashboard with search, filters and drill-down
 
 ## Requirements
 
@@ -28,14 +53,6 @@ npm run cli -- costs [id|file] [--trend]                # cost summary + breakdo
 
 All commands print JSON. The store defaults to `./harnessmap.db`; override with `--db <path>` or the `HARNESSMAP_DB` env var. After `npm install -g .` (or `npm link`) the `harnessmap` bin is available directly.
 
-Example:
-
-```sh
-node dist/cli/index.js snapshot fixtures/sample-harness.json
-node dist/cli/index.js costs 1 --trend
-node dist/cli/index.js costs                            # latest snapshot
-```
-
 ## Web UI
 
 ```sh
@@ -45,7 +62,7 @@ npm run web -- 8080         # custom port
 HARNESSMAP_DB=path/to.db npm run web
 ```
 
-The dashboard is read-only and shows: the harness map (models/tools/prompts/permissions with per-setting "why this exists" rationale), cost attribution (totals by kind, trend bars, per-tool/per-prompt breakdown), diffs between two snapshots, and rollback history. It requires snapshots in the store — run `harnessmap snapshot <file>` first.
+The dashboard is read-only and shows the harness map (with per-setting rationale), cost attribution (totals by kind, trend bars, per-tool/per-prompt breakdown), diffs between two snapshots, and rollback history — with search, chip filters and click-to-expand drill-down. It requires snapshots in the store — run `harnessmap snapshot <file>` first.
 
 ### JSON API
 
@@ -64,7 +81,7 @@ fixtures/    Sample harness config
 test/        Vitest suite
 ```
 
-## Development
+## Tests
 
 ```sh
 npm test           # vitest
@@ -79,8 +96,12 @@ CI runs typecheck, build and tests on Node 20/22 (`.github/workflows/ci.yml`).
 The core logic in `src/core` is framework-free TypeScript with no UI imports — the CLI and web UI are thin wrappers around it. A VS Code extension can reuse it directly:
 
 1. Add `src/core` (or publish it as a small package) as a dependency of the extension.
-2. In the extension's `activate()`, open the local store (`openStore`) and load the harness snapshot (`loadHarnessSnapshotFile`).
+2. In `activate()`, open the local store (`openStore`) and load the harness snapshot (`loadHarnessSnapshotFile`).
 3. Render the map in a webview sidebar: reuse the same snapshot/diff/rollback/cost APIs (`diffSnapshots`, `rollback`, `costSummary`, `costTrend`, `toolPromptBreakdown`, `annotateSnapshot`) and feed the JSON to a webview HTML page — the same data the web UI serves.
 4. Expose commands (`harnessmap.snapshot`, `harnessmap.diff`, `harnessmap.rollback`) that call the same core functions and update the sidebar.
 
 Because the core has no DOM/Node-web dependencies beyond `better-sqlite3`, the identical snapshot/diff/rollback/cost logic runs unchanged in the extension host.
+
+## License
+
+MIT
