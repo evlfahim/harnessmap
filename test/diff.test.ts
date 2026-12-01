@@ -45,3 +45,19 @@ describe("diffSnapshots", () => {
     expect(d.changes.some((c) => c.section === "costs" && c.kind === "changed")).toBe(true);
   });
 });
+
+describe("diff edge cases", () => {
+  it("detects removed entries", () => {
+    const d = diffSnapshots(base, { ...structuredClone(base), tools: [] });
+    expect(d.changes.some((c) => c.kind === "removed" && c.section === "tools")).toBe(true);
+  });
+  it("reports unchanged count", () => {
+    const d = diffSnapshots(base, structuredClone(base));
+    expect(d.summary.unchanged).toBe(5);
+  });
+  it("handles empty snapshots", () => {
+    const empty: HarnessSnapshot = { ...structuredClone(base), models: [], tools: [], prompts: [], permissions: [], costs: [] };
+    const d = diffSnapshots(empty, empty);
+    expect(d.changes).toHaveLength(0);
+  });
+});

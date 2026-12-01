@@ -69,6 +69,10 @@ function parseModel(v: unknown, path: string, issues: string[]): ModelEntry | un
   const provider = reqString(v.provider, `${path}.provider`, issues);
   const name = reqString(v.name, `${path}.name`, issues);
   const contextWindow = reqNumber(v.contextWindow, `${path}.contextWindow`, issues);
+  if (contextWindow !== undefined && contextWindow <= 0) {
+    issues.push(`${path}.contextWindow: expected a positive number`);
+    return undefined;
+  }
   const maxOutputTokens = optNumber(v.maxOutputTokens, `${path}.maxOutputTokens`, issues);
   const inputCostPer1M = optNumber(v.inputCostPer1M, `${path}.inputCostPer1M`, issues);
   const outputCostPer1M = optNumber(v.outputCostPer1M, `${path}.outputCostPer1M`, issues);

@@ -71,3 +71,21 @@ describe("snapshot parser", () => {
     expect(() => parseHarnessSnapshot([1, 2, 3])).toThrow(SnapshotValidationError);
   });
 });
+
+describe("parser edge cases", () => {
+  it("rejects empty costs array entries with missing amount", () => {
+    const raw = JSON.parse(readFileSync(fixturePath, "utf8"));
+    raw.costs[0] = { subject: "x", kind: "tool", date: "2026-12-01" };
+    expect(() => parseHarnessSnapshot(raw)).toThrow(SnapshotValidationError);
+  });
+  it("rejects negative contextWindow", () => {
+    const raw = JSON.parse(readFileSync(fixturePath, "utf8"));
+    raw.models[0].contextWindow = -5;
+    expect(() => parseHarnessSnapshot(raw)).toThrow(SnapshotValidationError);
+  });
+  it("rejects duplicate ids across sections is allowed (ids scoped per section)", () => {
+    const raw = JSON.parse(readFileSync(fixturePath, "utf8"));
+    raw.tools[0].id = raw.models[0].id; // same id in different section: fine
+    expect(() => parseHarnessSnapshot(raw)).not.toThrow();
+  });
+});

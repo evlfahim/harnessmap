@@ -47,3 +47,23 @@ describe("cost attribution", () => {
     expect(prompts[0].subject).toBe("system.base");
   });
 });
+
+describe("cost edge cases", () => {
+  it("aggregateCosts sorts by total descending", () => {
+    const agg = aggregateCosts(snap.costs);
+    for (let i = 1; i < agg.length; i++) expect(agg[i - 1].total).toBeGreaterThanOrEqual(agg[i].total);
+  });
+  it("costTrend with empty input returns []", () => {
+    expect(costTrend([])).toEqual([]);
+  });
+  it("costSummary with no costs returns zeros", () => {
+    const s = costSummary({ ...snap, costs: [] });
+    expect(s.total).toBe(0);
+    expect(s.byKind.model).toBe(0);
+  });
+  it("average is total/count", () => {
+    const agg = aggregateCosts(snap.costs);
+    const shell = agg.find((a) => a.subject === "shell.exec")!;
+    expect(shell.average).toBeCloseTo(shell.total / shell.count);
+  });
+});

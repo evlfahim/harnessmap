@@ -50,3 +50,18 @@ describe("rollback", () => {
     expect(result.restored.data.version).toBe(target.data.version);
   });
 });
+
+describe("rollback edge cases", () => {
+  it("rollback of a snapshot created by rollback still verifies", () => {
+    const target = store.saveSnapshot(sample);
+    const first = rollback(store, target.id);
+    const second = rollback(store, first.restored.id);
+    expect(second.verified).toBe(true);
+    expect(store.listRollbacks()).toHaveLength(2);
+  });
+  it("rollback without note stores null note", () => {
+    const target = store.saveSnapshot(sample);
+    const r = rollback(store, target.id);
+    expect(r.rollback.note).toBeNull();
+  });
+});
