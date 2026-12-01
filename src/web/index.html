@@ -39,6 +39,19 @@
   .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
   button.primary { background:var(--accent); color:#0b1220; border:none; border-radius:6px; padding:7px 14px; font-weight:600; cursor:pointer; }
   code { background:#12151c; padding:1px 5px; border-radius:4px; font-size:12px; }
+  .controls { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:12px; }
+  .controls input[type=text] { flex:1; min-width:160px; }
+  .chip { background:#12151c; color:var(--muted); border:1px solid var(--border); border-radius:99px; padding:4px 12px; cursor:pointer; font-size:12px; }
+  .chip.active { color:var(--accent); border-color:var(--accent); }
+  tr.drill { cursor:pointer; }
+  tr.drill:hover { background:#1a1e27; }
+  tr.drill td { border-bottom:1px solid var(--border); }
+  tr.detail td { background:#12151c; padding:10px 12px; border-bottom:1px solid var(--border); }
+  tr.detail .detail-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; }
+  tr.detail .detail-grid div { background:#171a21; border:1px solid var(--border); border-radius:6px; padding:8px 10px; }
+  tr.detail .detail-grid .k { color:var(--muted); font-size:10px; text-transform:uppercase; letter-spacing:.06em; }
+  tr.detail .detail-grid .v { margin-top:4px; font-size:13px; }
+  .count-badge { color:var(--muted); font-size:11px; margin-left:6px; }
 </style>
 </head>
 <body>
@@ -52,7 +65,17 @@
     <section>
       <div class="panel" id="overview"><div class="empty">Loading…</div></div>
       <div class="panel" id="costs"></div>
-      <div class="panel" id="map"></div>
+      <div class="panel" id="map">
+        <div class="controls">
+          <input type="text" id="searchInput" placeholder="Search models, tools, prompts, permissions…">
+          <button class="chip active" data-filter="all">All</button>
+          <button class="chip" data-filter="models">Models</button>
+          <button class="chip" data-filter="tools">Tools</button>
+          <button class="chip" data-filter="prompts">Prompts</button>
+          <button class="chip" data-filter="permissions">Permissions</button>
+        </div>
+        <div id="mapBody"></div>
+      </div>
       <div class="panel" id="diffPanel">
         <h2>Diff</h2>
         <div class="row">
@@ -139,15 +162,53 @@ function rationale(d, key) {
 
 function renderMap(d) {
   const s = d.snapshot;
-  const modelRows = s.models.map(m => `<tr><td><code>${m.id}</code><div class="rationale">${m.provider} · ${m.contextWindow.toLocaleString()} ctx · ${fmt$(m.inputCostPer1M ?? 0)}/1M in</div>${rationale(d, `models:${m.id}`)}</td></tr>`).join("");
-  const toolRows = s.tools.map(t => `<tr><td><code>${t.id}</code> <span class="tag ${t.enabled ? "allow" : "deny"}">${t.enabled ? "enabled" : "disabled"}</span><div class="rationale">${t.category} — ${t.description}</div>${rationale(d, `tools:${t.id}`)}</td></tr>`).join("");
-  const promptRows = s.prompts.map(p => `<tr><td><code>${p.id}</code> <span class="tag">${p.role}</span><div class="rationale">${p.preview} · ~${p.tokens ?? "?"} tokens</div>${rationale(d, `prompts:${p.id}`)}</td></tr>`).join("");
-  const permRows = s.permissions.map(p => `<tr><td><code>${p.scope}</code> <span class="tag ${p.effect}">${p.effect}</span><div class="rationale">${p.description}</div>${rationale(d, `permissions:${p.id}`)}</td></tr>`).join("");
-  $("#map").innerHTML = `<h2>Harness map</h2>
-    <h3 style="color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em">Models</h3><table><tbody>${modelRows}</tbody></table>
-    <h3 style="color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em">Tools</h3><table><tbody>${toolRows}</tbody></table>
-    <h3 style="color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em">Prompts</h3><table><tbody>${promptRows}</tbody></table>
-    <h3 style="color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em">Permissions</h3><table><tbody>${permRows}</tbody></table>`;
+  window._mapData = d;
+  const secs = [
+    { key:"models", title:"Models", items:s.models, row:(m)=>`<code>${m.id}</code><div class="rationale">${m.provider} · ${m.contextWindow.toLocaleString()} ctx · ${fmt$(m.inputCostPer1M ?? 0)}/1M in</div>${rationale(d, `models:${m.id}`)}`,
+      detail:(m)=>`<div><div class="k">Provider</div><div class="v">${m.provider}</div></div><div><div class="k">Context window</div><div class="v">${m.contextWindow.toLocaleString()}</div></div><div><div class="k">Input cost /1M</div><div class="v">${fmt$(m.inputCostPer1M ?? 0)}</div></div><div><div class="k">Output cost /1M</div><div class="v">${fmt$(m.outputCostPer1M ?? 0)}</div></div>`,
+      text:(m)=>`${m.id} ${m.provider}` },
+    { key:"tools", title:"Tools", items:s.tools, row:(t)=>`<code>${t.id}</code> <span class="tag ${t.enabled ? "allow" : "deny"}">${t.enabled ? "enabled" : "disabled"}</span><div class="rationale">${t.category} — ${t.description}</div>${rationale(d, `tools:${t.id}`)}`,
+      detail:(t)=>`<div><div class="k">Category</div><div class="v">${t.category}</div></div><div><div class="k">Enabled</div><div class="v">${t.enabled}</div></div><div><div class="k">Description</div><div class="v">${t.description}</div></div>`,
+      text:(t)=>`${t.id} ${t.category} ${t.description}` },
+    { key:"prompts", title:"Prompts", items:s.prompts, row:(p)=>`<code>${p.id}</code> <span class="tag">${p.role}</span><div class="rationale">${p.preview} · ~${p.tokens ?? "?"} tokens</div>${rationale(d, `prompts:${p.id}`)}`,
+      detail:(p)=>`<div><div class="k">Role</div><div class="v">${p.role}</div></div><div><div class="k">Tokens</div><div class="v">${p.tokens ?? "?"}</div></div><div><div class="k">Preview</div><div class="v">${p.preview}</div></div>`,
+      text:(p)=>`${p.id} ${p.role} ${p.preview}` },
+    { key:"permissions", title:"Permissions", items:s.permissions, row:(p)=>`<code>${p.scope}</code> <span class="tag ${p.effect}">${p.effect}</span><div class="rationale">${p.description}</div>${rationale(d, `permissions:${p.id}`)}`,
+      detail:(p)=>`<div><div class="k">Scope</div><div class="v">${p.scope}</div></div><div><div class="k">Effect</div><div class="v">${p.effect}</div></div><div><div class="k">Description</div><div class="v">${p.description}</div></div>`,
+      text:(p)=>`${p.id} ${p.scope} ${p.description}` },
+  ];
+  window._mapSecs = secs;
+  window._mapFilter = window._mapFilter || "all";
+  window._mapQuery = window._mapQuery || "";
+  renderMapBody();
+}
+
+function renderMapBody() {
+  const q = (window._mapQuery || "").toLowerCase();
+  const filter = window._mapFilter || "all";
+  const secs = (window._mapSecs || []).filter(sec => filter === "all" || sec.key === filter);
+  let html = "<h2>Harness map</h2>";
+  let total = 0;
+  for (const sec of secs) {
+    const items = sec.items.filter(it => !q || sec.text(it).toLowerCase().includes(q));
+    total += items.length;
+    if (!items.length) continue;
+    html += `<h3 style="color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em">${sec.title} <span class="count-badge">${items.length}</span></h3><table><tbody>`;
+    items.forEach((it, i) => {
+      const uid = `${sec.key}-${i}`;
+      html += `<tr class="drill" data-uid="${uid}" data-sec="${sec.key}" data-idx="${i}"><td>${sec.row(it)}</td></tr><tr class="detail" data-detail="${uid}" style="display:none"><td><div class="detail-grid">${sec.detail(it)}</div></td></tr>`;
+    });
+    html += `</tbody></table>`;
+  }
+  if (!total) html += '<div class="empty">No settings match your search.</div>';
+  $("#mapBody").innerHTML = html;
+  document.querySelectorAll("tr.drill").forEach(tr => {
+    tr.onclick = () => {
+      const uid = tr.dataset.uid;
+      const det = document.querySelector(`tr.detail[data-detail="${uid}"]`);
+      if (det) det.style.display = det.style.display === "none" ? "" : "none";
+    };
+  });
 }
 
 async function loadDiff() {
@@ -169,6 +230,12 @@ async function loadRollbacks() {
   $("#rollbacks").innerHTML = `<h2>Rollback history</h2>` + (rollbacks.length ? `<table><thead><tr><th>#</th><th>Snapshot</th><th>Restored from</th><th>Note</th><th>When</th></tr></thead><tbody>${rollbacks.map(r => `<tr><td>${r.id}</td><td>#${r.snapshotId}</td><td>${r.restoredFromId ?? "—"}</td><td>${r.note ?? ""}</td><td>${r.createdAt}</td></tr>`).join("")}</tbody></table>` : '<div class="empty">No rollbacks yet</div>');
 }
 
+$("#searchInput").addEventListener("input", (e) => { window._mapQuery = e.target.value; renderMapBody(); });
+document.querySelectorAll(".chip").forEach(c => c.onclick = () => {
+  document.querySelectorAll(".chip").forEach(x => x.classList.toggle("active", x === c));
+  window._mapFilter = c.dataset.filter;
+  renderMapBody();
+});
 $("#diffBtn").onclick = loadDiff;
 loadList().then(loadRollbacks).catch(e => console.error(e));
 </script>
