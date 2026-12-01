@@ -1,5 +1,176 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><title>HarnessMap</title></head>
-<body><h1>HarnessMap</h1><p>Local-first map of AI coding-agent harnesses.</p></body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HarnessMap</title>
+<style>
+  :root { --bg:#0f1115; --panel:#171a21; --border:#262b36; --text:#e6e8ee; --muted:#9aa3b2; --accent:#6ea8fe; --green:#4ade80; --red:#f87171; --amber:#fbbf24; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.5 system-ui, sans-serif; }
+  header { padding:18px 24px; border-bottom:1px solid var(--border); display:flex; align-items:baseline; gap:16px; }
+  header h1 { font-size:20px; margin:0; } header span { color:var(--muted); }
+  main { max-width:1200px; margin:0 auto; padding:20px 24px 60px; }
+  .grid { display:grid; grid-template-columns: 280px 1fr; gap:20px; }
+  @media (max-width: 900px){ .grid{ grid-template-columns:1fr; } }
+  .panel { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:16px; margin-bottom:20px; }
+  .panel h2 { font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin:0 0 12px; }
+  .snap-list button { display:block; width:100%; text-align:left; background:transparent; border:1px solid transparent; color:var(--text); padding:8px 10px; border-radius:6px; cursor:pointer; margin-bottom:4px; }
+  .snap-list button:hover { background:#1e222c; }
+  .snap-list button.active { border-color:var(--accent); background:#1c2333; }
+  .snap-list small { color:var(--muted); display:block; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--border); font-size:13px; vertical-align:top; }
+  th { color:var(--muted); font-weight:600; font-size:11px; text-transform:uppercase; letter-spacing:.06em; }
+  .tag { display:inline-block; padding:1px 7px; border-radius:99px; font-size:11px; border:1px solid var(--border); color:var(--muted); }
+  .tag.allow { color:var(--green); border-color:#1f3d2a; } .tag.deny { color:var(--red); border-color:#3d1f1f; } .tag.ask { color:var(--amber); border-color:#3d331f; }
+  .tag.added { color:var(--green); } .tag.removed { color:var(--red); } .tag.changed { color:var(--amber); }
+  .rationale { color:var(--muted); font-size:12px; margin-top:4px; }
+  .rationale b { color:var(--accent); font-weight:600; }
+  .stat-row { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
+  .stat { flex:1; min-width:120px; background:#12151c; border:1px solid var(--border); border-radius:8px; padding:10px 12px; }
+  .stat .v { font-size:22px; font-weight:700; } .stat .k { color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.06em; }
+  .trend { display:flex; align-items:flex-end; gap:6px; height:120px; padding-top:10px; }
+  .trend .bar { flex:1; background:linear-gradient(180deg, var(--accent), #2b4a7a); border-radius:4px 4px 0 0; min-height:2px; position:relative; }
+  .trend .bar span { position:absolute; bottom:-18px; left:0; right:0; text-align:center; font-size:10px; color:var(--muted); }
+  .trend-wrap { padding-bottom:22px; }
+  .empty { color:var(--muted); padding:20px 0; text-align:center; }
+  select, input { background:#12151c; color:var(--text); border:1px solid var(--border); border-radius:6px; padding:6px 8px; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  button.primary { background:var(--accent); color:#0b1220; border:none; border-radius:6px; padding:7px 14px; font-weight:600; cursor:pointer; }
+  code { background:#12151c; padding:1px 5px; border-radius:4px; font-size:12px; }
+</style>
+</head>
+<body>
+<header><h1>HarnessMap</h1><span>local-first harness map</span></header>
+<main>
+  <div class="grid">
+    <aside class="panel snap-list">
+      <h2>Snapshots</h2>
+      <div id="snapList"></div>
+    </aside>
+    <section>
+      <div class="panel" id="overview"><div class="empty">Loading…</div></div>
+      <div class="panel" id="costs"></div>
+      <div class="panel" id="map"></div>
+      <div class="panel" id="diffPanel">
+        <h2>Diff</h2>
+        <div class="row">
+          <select id="diffFrom"></select><span>→</span><select id="diffTo"></select>
+          <button class="primary" id="diffBtn">Compare</button>
+        </div>
+        <div id="diffOut" style="margin-top:12px"></div>
+      </div>
+      <div class="panel" id="rollbacks"></div>
+    </section>
+  </div>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const fmt$ = (n) => "$" + Number(n).toFixed(2);
+let snapshots = [];
+let current = null;
+
+async function api(path) { const r = await fetch(path); if (!r.ok) throw new Error(await r.text()); return r.json(); }
+
+async function loadList() {
+  const { snapshots: list } = await api("/api/snapshots");
+  snapshots = list;
+  const el = $("#snapList");
+  el.innerHTML = list.length ? "" : '<div class="empty">No snapshots yet.<br>Run <code>harnessmap snapshot fixtures/sample-harness.json</code></div>';
+  for (const s of list) {
+    const b = document.createElement("button");
+    b.innerHTML = `<strong>#${s.id} ${s.profile}</strong><small>${s.takenAt}</small>`;
+    b.onclick = () => select(s.id);
+    el.appendChild(b);
+  }
+  const sel = $("#diffFrom"), sel2 = $("#diffTo");
+  sel.innerHTML = sel2.innerHTML = "";
+  for (const s of list) {
+    sel.add(new Option(`#${s.id} ${s.profile}`, s.id));
+    sel2.add(new Option(`#${s.id} ${s.profile}`, s.id));
+  }
+  if (list.length >= 2) { sel.value = list[1].id; sel2.value = list[0].id; }
+  if (list.length) select(list[0].id);
+}
+
+async function select(id) {
+  current = id;
+  document.querySelectorAll(".snap-list button").forEach((b, i) => b.classList.toggle("active", snapshots[i]?.id === id));
+  const d = await api(`/api/snapshot/${id}`);
+  renderOverview(d); renderCosts(d); renderMap(d);
+}
+
+function renderOverview(d) {
+  const s = d.snapshot;
+  $("#overview").innerHTML = `<h2>Snapshot #${d.id} — ${s.profile}</h2>
+    <div class="stat-row">
+      <div class="stat"><div class="v">${s.models.length}</div><div class="k">models</div></div>
+      <div class="stat"><div class="v">${s.tools.length}</div><div class="k">tools</div></div>
+      <div class="stat"><div class="v">${s.prompts.length}</div><div class="k">prompts</div></div>
+      <div class="stat"><div class="v">${s.permissions.length}</div><div class="k">permissions</div></div>
+      <div class="stat"><div class="v">${fmt$(d.costs.summary.total)}</div><div class="k">spend</div></div>
+    </div>
+    <div class="rationale">Taken ${s.takenAt} · schema v${s.version} · ${Object.keys(s.annotations).length} annotated settings</div>`;
+}
+
+function renderCosts(d) {
+  const { summary, trend, breakdown } = d.costs;
+  const max = Math.max(0.0001, ...trend.map(t => t.total));
+  const bars = trend.map(t => `<div class="bar" style="height:${Math.max(4, t.total/max*100)}%" title="${t.date}: ${fmt$(t.total)}"><span>${t.date.slice(5)}</span></div>`).join("");
+  const rows = [...breakdown.tools, ...breakdown.prompts].slice(0, 12).map(a =>
+    `<tr><td><span class="tag">${a.kind}</span> <code>${a.subject}</code></td><td>${a.count}</td><td>${fmt$(a.total)}</td><td>${fmt$(a.average)}</td></tr>`).join("");
+  $("#costs").innerHTML = `<h2>Cost attribution</h2>
+    <div class="stat-row">
+      <div class="stat"><div class="v">${fmt$(summary.total)}</div><div class="k">total (excl. totals)</div></div>
+      <div class="stat"><div class="v">${fmt$(summary.byKind.model)}</div><div class="k">models</div></div>
+      <div class="stat"><div class="v">${fmt$(summary.byKind.tool)}</div><div class="k">tools</div></div>
+      <div class="stat"><div class="v">${fmt$(summary.byKind.prompt)}</div><div class="k">prompts</div></div>
+    </div>
+    <div class="trend-wrap"><div class="trend">${bars || '<div class="empty">No cost entries</div>'}</div></div>
+    <table><thead><tr><th>Subject</th><th>Calls</th><th>Total</th><th>Avg</th></tr></thead><tbody>${rows || '<tr><td colspan="4" class="empty">No tool/prompt spend</td></tr>'}</tbody></table>`;
+}
+
+function rationale(d, key) {
+  const r = d.snapshot.annotations[key];
+  if (!r) return "";
+  return `<div class="rationale"><b>why:</b> ${r.text} <span class="tag">${r.source}</span></div>`;
+}
+
+function renderMap(d) {
+  const s = d.snapshot;
+  const modelRows = s.models.map(m => `<tr><td><code>${m.id}</code><div class="rationale">${m.provider} · ${m.contextWindow.toLocaleString()} ctx · ${fmt$(m.inputCostPer1M ?? 0)}/1M in</div>${rationale(d, `models:${m.id}`)}</td></tr>`).join("");
+  const toolRows = s.tools.map(t => `<tr><td><code>${t.id}</code> <span class="tag ${t.enabled ? "allow" : "deny"}">${t.enabled ? "enabled" : "disabled"}</span><div class="rationale">${t.category} — ${t.description}</div>${rationale(d, `tools:${t.id}`)}</td></tr>`).join("");
+  const promptRows = s.prompts.map(p => `<tr><td><code>${p.id}</code> <span class="tag">${p.role}</span><div class="rationale">${p.preview} · ~${p.tokens ?? "?"} tokens</div>${rationale(d, `prompts:${p.id}`)}</td></tr>`).join("");
+  const permRows = s.permissions.map(p => `<tr><td><code>${p.scope}</code> <span class="tag ${p.effect}">${p.effect}</span><div class="rationale">${p.description}</div>${rationale(d, `permissions:${p.id}`)}</td></tr>`).join("");
+  $("#map").innerHTML = `<h2>Harness map</h2>
+    <h3 style="color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em">Models</h3><table><tbody>${modelRows}</tbody></table>
+    <h3 style="color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em">Tools</h3><table><tbody>${toolRows}</tbody></table>
+    <h3 style="color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em">Prompts</h3><table><tbody>${promptRows}</tbody></table>
+    <h3 style="color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em">Permissions</h3><table><tbody>${permRows}</tbody></table>`;
+}
+
+async function loadDiff() {
+  const from = $("#diffFrom").value, to = $("#diffTo").value;
+  if (!from || !to) return;
+  const d = await api(`/api/diff?from=${from}&to=${to}`);
+  const rows = d.changes.map(c => `<tr><td><span class="tag ${c.kind}">${c.kind}</span></td><td><code>${c.section}:${c.id}</code></td><td>${c.explanation}</td></tr>`).join("");
+  $("#diffOut").innerHTML = `<div class="stat-row">
+      <div class="stat"><div class="v">${d.summary.added}</div><div class="k">added</div></div>
+      <div class="stat"><div class="v">${d.summary.removed}</div><div class="k">removed</div></div>
+      <div class="stat"><div class="v">${d.summary.changed}</div><div class="k">changed</div></div>
+      <div class="stat"><div class="v">${d.summary.unchanged}</div><div class="k">unchanged</div></div>
+    </div>
+    <table><thead><tr><th></th><th>Setting</th><th>Explanation</th></tr></thead><tbody>${rows || '<tr><td colspan="3" class="empty">No differences</td></tr>'}</tbody></table>`;
+}
+
+async function loadRollbacks() {
+  const { rollbacks } = await api("/api/rollbacks");
+  $("#rollbacks").innerHTML = `<h2>Rollback history</h2>` + (rollbacks.length ? `<table><thead><tr><th>#</th><th>Snapshot</th><th>Restored from</th><th>Note</th><th>When</th></tr></thead><tbody>${rollbacks.map(r => `<tr><td>${r.id}</td><td>#${r.snapshotId}</td><td>${r.restoredFromId ?? "—"}</td><td>${r.note ?? ""}</td><td>${r.createdAt}</td></tr>`).join("")}</tbody></table>` : '<div class="empty">No rollbacks yet</div>');
+}
+
+$("#diffBtn").onclick = loadDiff;
+loadList().then(loadRollbacks).catch(e => console.error(e));
+</script>
+</body>
 </html>

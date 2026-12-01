@@ -36,6 +36,6 @@ Core logic (snapshot parser, diff engine, rollback, cost attribution) lives in a
 - [x] 7. Implement rollback: restore a prior snapshot version, record the rollback event, and verify state
 - [x] 8. Implement cost attribution: aggregate per-tool/per-prompt spend and expose a trend query
 - [x] 9. Build the CLI: `harnessmap snapshot`, `diff`, `rollback`, `costs` commands with JSON output
-- [ ] 10. Build the local web UI: read-only dashboard showing the map, rationale, diffs and cost breakdown
+- [x] 10. Build the local web UI: read-only dashboard showing the map, rationale, diffs and cost breakdown
 - [ ] 11. Add tests for parser, diff, rollback and cost aggregation; wire CI
 - [ ] 12. Write the README: how to run the CLI/web UI locally and how to turn it into a VS Code plugin (core package reused in a webview)
