@@ -4,3 +4,4 @@ export * from "./load.js";
 export * from "./rationale.js";
 export * from "./store.js";
 export * from "./diff.js";
+export * from "./rollback.js";
