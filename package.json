@@ -1,0 +1,29 @@
+{
+  "name": "harnessmap",
+  "version": "0.1.0",
+  "description": "Local-first, read-only map of AI coding-agent harnesses",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "harnessmap": "./dist/cli/index.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "cli": "node dist/cli/index.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "better-sqlite3": "^13.2.0"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

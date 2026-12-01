@@ -27,7 +27,7 @@ TypeScript/Node (CLI + local web UI via a small static frontend), SQLite (better
 Core logic (snapshot parser, diff engine, rollback, cost attribution) lives in a framework-free TypeScript package (src/core) with no UI imports; the web UI and CLI are thin wrappers. Later, a VS Code extension imports the same core package and renders the map in a webview sidebar, reusing the identical snapshot/diff/rollback APIs.
 
 ## Steps
-- [ ] 1. Set up the project: npm init, TypeScript, vitest, SQLite dependency, directory layout (src/core, src/cli, src/web)
+- [x] 1. Set up the project: npm init, TypeScript, vitest, SQLite dependency, directory layout (src/core, src/cli, src/web)
 - [ ] 2. Define the typed harness snapshot schema (models, tools, prompts, permissions, costs) and a JSON fixture of a sample harness
 - [ ] 3. Implement the snapshot parser: load a harness config/state file into the typed model and validate it
 - [ ] 4. Add the 'why this exists' annotation layer: a rationale lookup (docs/comments/heuristics) attached to each setting
