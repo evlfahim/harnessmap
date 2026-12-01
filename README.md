@@ -23,7 +23,7 @@ npm run cli -- snapshot fixtures/sample-harness.json   # load + save a snapshot
 npm run cli -- list                                     # list saved snapshots
 npm run cli -- diff <id|file> <id|file>                 # structured diff
 npm run cli -- rollback <id> [--note "reason"]          # restore a prior snapshot
-npm run cli -- costs [id|file] [--trend]                # cost summary + breakdown
+npm run cli -- costs [id|file] [--trend]                # cost summary + breakdown (default: latest snapshot)
 ```
 
 All commands print JSON. The store defaults to `./harnessmap.db`; override with `--db <path>` or the `HARNESSMAP_DB` env var. After `npm install -g .` (or `npm link`) the `harnessmap` bin is available directly.
@@ -33,6 +33,7 @@ Example:
 ```sh
 node dist/cli/index.js snapshot fixtures/sample-harness.json
 node dist/cli/index.js costs 1 --trend
+node dist/cli/index.js costs                            # latest snapshot
 ```
 
 ## Web UI

@@ -31,6 +31,11 @@ describe("CLI", () => {
     expect(out.total).toBeGreaterThan(0);
     expect(out.breakdown.tools).toBeDefined();
   });
+  it("costs with no argument defaults to latest snapshot", () => {
+    const out = run("costs");
+    expect(out.id).toBeGreaterThan(0);
+    expect(out.total).toBeGreaterThan(0);
+  });
   it("diff of identical snapshots has no changes", () => {
     const out = run("diff", "1", "1");
     expect(out.summary.changed).toBe(0);

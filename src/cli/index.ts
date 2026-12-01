@@ -20,7 +20,7 @@ Usage:
   harnessmap snapshot <file>            Load a snapshot file, save it, print JSON
   harnessmap diff <id|file> <id|file>   Diff two snapshots (ids or files), print JSON
   harnessmap rollback <id> [--note N]   Roll back to a prior snapshot, print JSON
-  harnessmap costs [id|file]            Cost summary for a snapshot, print JSON
+  harnessmap costs [id|file]            Cost summary for a snapshot (default: latest), print JSON
   harnessmap list                       List saved snapshots, print JSON
 
 Options:
@@ -106,8 +106,16 @@ async function main() {
       });
     } else if (cmd === "costs") {
       const ref = args[1];
-      if (!ref) usage();
-      const { snapshot, id } = loadRef(ref, store);
+      let snapshot: HarnessSnapshot;
+      let id: number | null;
+      if (ref) {
+        ({ snapshot, id } = loadRef(ref, store));
+      } else {
+        const latest = store.listSnapshots(1)[0];
+        if (!latest) throw new Error("no snapshots saved yet — run `harnessmap snapshot <file>` first");
+        snapshot = latest.data;
+        id = latest.id;
+      }
       const summary = costSummary(snapshot);
       const breakdown = toolPromptBreakdown(snapshot);
       const out: Record<string, unknown> = { id, profile: snapshot.profile, ...summary, breakdown };
